@@ -65,9 +65,8 @@ import com.wenbo.docsreader.DocType
 import com.wenbo.docsreader.DocumentInfo
 import com.wenbo.docsreader.ui.Load
 import com.wenbo.docsreader.ui.rememberLoaded
+import com.wenbo.docsreader.util.MarkdownLoad
 import com.wenbo.docsreader.util.TreeResources
-import com.wenbo.docsreader.util.UriUtil
-import com.wenbo.docsreader.util.ZipUtil
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.spans.LinkSpan
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
@@ -85,11 +84,7 @@ import kotlin.math.abs
 @Composable
 fun MarkdownViewer(doc: DocumentInfo, onOpenDoc: (Uri) -> Unit = {}) {
     val ctx = LocalContext.current
-    val load = rememberLoaded(doc.uri) {
-        val text = UriUtil.decodeSmart(UriUtil.readBytes(ctx, doc.uri, 4L * 1024 * 1024))
-        // 文件夹授权打开时，把相对路径图片经树权限复制到缓存并改写为 file://
-        TreeResources.rewriteMarkdown(ctx, text, doc.treeUri, doc.uri, ZipUtil.uriHash(doc.uri))
-    }
+    val load = rememberLoaded(doc.uri) { MarkdownLoad.load(ctx, doc) }
     when (load) {
         Load.Loading -> Centered { CircularProgressIndicator() }
         is Load.Failure -> Centered { Text("打开失败：${load.message}", color = Color.DarkGray) }

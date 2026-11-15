@@ -36,6 +36,11 @@ markwon-ext-tables = { group = "io.noties.markwon", name = "ext-tables", version
 markwon-ext-strikethrough = { group = "io.noties.markwon", name = "ext-strikethrough", version.ref = "markwon" }
 markwon-ext-tasklist = { group = "io.noties.markwon", name = "ext-tasklist", version.ref = "markwon" }
 
+# Markdown → HTML（转 PDF 用）；atlassian fork of commonmark-java，包名仍是 org.commonmark
+commonmark = { group = "com.atlassian.commonmark", name = "commonmark", version = "0.13.0" }
+commonmark-gfm-tables = { group = "com.atlassian.commonmark", name = "commonmark-ext-gfm-tables", version = "0.13.0" }
+commonmark-gfm-strikethrough = { group = "com.atlassian.commonmark", name = "commonmark-ext-gfm-strikethrough", version = "0.13.0" }
+
 # 旧版二进制 Office 格式（.doc/.xls/.ppt）解析
 poi = { group = "org.apache.poi", name = "poi", version.ref = "poi" }
 poi-scratchpad = { group = "org.apache.poi", name = "poi-scratchpad", version.ref = "poi" }

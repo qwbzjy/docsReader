@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -46,15 +47,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import com.wenbo.docsreader.mdpdf.MarkdownPdfExporter
 import com.wenbo.docsreader.ui.DocsReaderTheme
 import com.wenbo.docsreader.ui.Load
 import com.wenbo.docsreader.ui.rememberLoaded
@@ -66,6 +71,7 @@ import com.wenbo.docsreader.viewer.OfficeViewer
 import com.wenbo.docsreader.viewer.PdfViewer
 import com.wenbo.docsreader.viewer.TextViewer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
@@ -238,6 +244,10 @@ fun TypeBadge(type: DocType) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewerScreen(vm: ReaderViewModel, doc: DocumentInfo) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var exporting by remember(doc.uri) { mutableStateOf(false) }
+
     androidx.activity.compose.BackHandler { vm.closeDoc() }
     Scaffold(
         topBar = {
@@ -255,6 +265,37 @@ fun ViewerScreen(vm: ReaderViewModel, doc: DocumentInfo) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
+                actions = {
+                    if (doc.type == DocType.MARKDOWN) {
+                        IconButton(
+                            onClick = {
+                                if (!exporting) {
+                                    exporting = true
+                                    scope.launch {
+                                        val result = runCatching { MarkdownPdfExporter.export(ctx, doc) }
+                                        exporting = false
+                                        result.onFailure {
+                                            Toast.makeText(
+                                                ctx,
+                                                "导出 PDF 失败：${it.message ?: it.javaClass.simpleName}",
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            },
+                        ) {
+                            if (exporting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(Icons.Filled.PictureAsPdf, contentDescription = "导出 PDF")
+                            }
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
@@ -270,6 +311,7 @@ fun ViewerScreen(vm: ReaderViewModel, doc: DocumentInfo) {
         }
     }
 }
+
 
 @Composable
 fun UnsupportedView(doc: DocumentInfo) {

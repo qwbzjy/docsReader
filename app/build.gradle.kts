@@ -65,6 +65,10 @@ dependencies {
     implementation(libs.markwon.ext.strikethrough)
     implementation(libs.markwon.ext.tasklist)
 
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.gfm.tables)
+    implementation(libs.commonmark.gfm.strikethrough)
+
     // 旧版二进制 Office 格式（.doc/.xls/.ppt）
     // 注意：POI 5.2 运行时硬依赖 log4j-api（无 provider 时自动退化为 SimpleLogger）
     implementation(libs.poi)
