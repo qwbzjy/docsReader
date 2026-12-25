@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +31,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Html
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -39,7 +43,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -101,7 +107,7 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_SEND -> runCatching {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            }.getOrNull()
+            }.getOrNull() ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             else -> null
         }
         if (uri != null) vm.openFromPicker(uri)
@@ -122,6 +128,11 @@ fun AppRoot(vm: ReaderViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: ReaderViewModel) {
+    val documentPicker = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) vm.openFromPicker(uri)
+    }
     val treePicker = rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
@@ -132,17 +143,6 @@ fun HomeScreen(vm: ReaderViewModel) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    TextButton(onClick = { treePicker.launch(null) }) {
-                        Icon(
-                            Icons.Filled.FolderOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.open_folder), fontSize = 14.sp)
-                    }
-                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ),
@@ -150,11 +150,82 @@ fun HomeScreen(vm: ReaderViewModel) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (vm.recents.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Column(Modifier.padding(16.dp)) {
                     Text(
-                        "点击右上角「打开文件夹」选择文档目录\n支持 Markdown / PDF / Word / Excel / PPT / 文本\nMarkdown 相对路径图片需从文件夹内打开",
-                        style = MaterialTheme.typography.bodyLarge,
+                        "本地文档阅读器",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "选择单个 HTML 直接阅读，或授权整个文件夹加载同目录的样式、图片和脚本。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = { documentPicker.launch(HTML_MIME_TYPES) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Filled.Html, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("导入 HTML 文件")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { documentPicker.launch(ALL_DOCUMENT_MIME_TYPES) },
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("打开文档", fontSize = 13.sp, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { treePicker.launch(null) },
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("打开文件夹", fontSize = 13.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            if (vm.recents.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        Icons.Filled.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(40.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "还没有查看过文档",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "点击上方「导入 HTML 文件」开始阅读\n支持 Markdown / PDF / Word / Excel / PPT / HTML / 文本",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -166,7 +237,7 @@ fun HomeScreen(vm: ReaderViewModel) {
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         )
                     }
                     items(vm.recents, key = { it.uri.toString() }) { item ->
@@ -181,6 +252,19 @@ fun HomeScreen(vm: ReaderViewModel) {
         }
     }
 }
+
+private val HTML_MIME_TYPES = arrayOf("text/html", "application/xhtml+xml", "application/octet-stream")
+private val ALL_DOCUMENT_MIME_TYPES = arrayOf(
+    "text/*",
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.*",
+    "application/vnd.ms-excel",
+    "application/vnd.ms-powerpoint",
+    "application/json",
+    "application/xml",
+    "application/octet-stream",
+)
 
 @Composable
 fun RecentRow(item: DocumentInfo, onOpen: () -> Unit, onDelete: () -> Unit) {
@@ -247,6 +331,9 @@ fun ViewerScreen(vm: ReaderViewModel, doc: DocumentInfo) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var exporting by remember(doc.uri) { mutableStateOf(false) }
+    val htmlPicker = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.reopenFromPicker(uri) }
 
     androidx.activity.compose.BackHandler { vm.closeDoc() }
     Scaffold(
@@ -266,6 +353,11 @@ fun ViewerScreen(vm: ReaderViewModel, doc: DocumentInfo) {
                     )
                 },
                 actions = {
+                    if (doc.type == DocType.HTML) {
+                        TextButton(onClick = { htmlPicker.launch(HTML_MIME_TYPES) }) {
+                            Text("导入", fontSize = 13.sp)
+                        }
+                    }
                     if (doc.type == DocType.MARKDOWN) {
                         IconButton(
                             onClick = {
@@ -304,7 +396,9 @@ fun ViewerScreen(vm: ReaderViewModel, doc: DocumentInfo) {
                 DocType.MARKDOWN -> MarkdownViewer(doc) { vm.openDocument(it, doc.treeUri) }
                 DocType.PDF -> PdfViewer(doc)
                 DocType.WORD, DocType.EXCEL, DocType.PPT -> OfficeViewer(doc)
-                DocType.HTML -> HtmlViewer(doc)
+                DocType.HTML -> HtmlViewer(doc) {
+                    htmlPicker.launch(HTML_MIME_TYPES)
+                }
                 DocType.TEXT -> TextViewer(doc)
                 DocType.UNSUPPORTED -> UnsupportedView(doc)
             }

@@ -93,6 +93,12 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         openDocument(uri)
     }
 
+    /** 已打开文档时重新选择文件（HTML 查看失败后的恢复入口）。 */
+    fun reopenFromPicker(uri: Uri) {
+        doc = null
+        openFromPicker(uri)
+    }
+
     /** 授权一个文件夹并进入浏览。 */
     fun openTree(uri: Uri) {
         runCatching {
